@@ -1,0 +1,77 @@
+# -*- mode: ruby -*-
+# Grayskull Lab — CySA+ / PenTest+ practice range
+#
+# Every VM sits on an isolated VirtualBox host-only network (10.10.10.0/24).
+# Vagrant still attaches a NAT adapter (eth0 / Ethernet) for provisioning;
+# run `scripts/isolate.sh` (or isolate.ps1 on Windows) once provisioning is
+# done to cut that adapter so the vulnerable hosts cannot reach the internet.
+#
+# Bring up everything:      vagrant up
+# Bring up one profile:     LAB_PROFILE=web vagrant up
+#   profiles: full | web | ad | blue
+
+LAB_NET   = "10.10.10"
+DOMAIN    = "grayskull.lab"
+PROFILE   = ENV.fetch("LAB_PROFILE", "full")
+
+MACHINES = {
+  "siem01" => { box: "bento/ubuntu-22.04",                          ip: "#{LAB_NET}.40", mem: 6144, cpu: 2, os: :linux,
+                provision: ["provision/siem01.sh"],             profiles: %w[full web ad blue] },
+  "dc01"   => { box: "gusztavvargadr/windows-server-2022-standard", ip: "#{LAB_NET}.20", mem: 4096, cpu: 2, os: :windows,
+                provision: ["provision/dc01-forest.ps1", "provision/dc01-populate.ps1"], profiles: %w[full ad blue] },
+  "ws01"   => { box: "gusztavvargadr/windows-10",                   ip: "#{LAB_NET}.21", mem: 4096, cpu: 2, os: :windows,
+                provision: ["provision/ws01-join.ps1"],         profiles: %w[full ad] },
+  "web01"  => { box: "bento/ubuntu-22.04",                          ip: "#{LAB_NET}.30", mem: 2048, cpu: 2, os: :linux,
+                provision: ["provision/web01.sh"],              profiles: %w[full web blue] },
+  "kali"   => { box: "kalilinux/rolling",                           ip: "#{LAB_NET}.10", mem: 4096, cpu: 2, os: :linux,
+                provision: ["provision/kali.sh"],               profiles: %w[full web ad] },
+}
+
+Vagrant.configure("2") do |config|
+  config.vm.box_check_update = false
+  config.vagrant.plugins = ["vagrant-reload"]   # reboots after DC promotion / domain join
+
+  MACHINES.each do |name, m|
+    next unless m[:profiles].include?(PROFILE)
+
+    config.vm.define name do |node|
+      node.vm.box      = m[:box]
+      node.vm.hostname = name
+      node.vm.network "private_network", ip: m[:ip]
+
+      node.vm.provider "virtualbox" do |vb|
+        vb.name   = "grayskull-#{name}"
+        vb.memory = m[:mem]
+        vb.cpus   = m[:cpu]
+        vb.gui    = (name == "kali")
+        vb.customize ["modifyvm", :id, "--groups", "/Grayskull-Lab"]
+        vb.customize ["modifyvm", :id, "--clipboard-mode", "bidirectional"]
+      end
+
+      if name == "kali"
+        node.vm.synced_folder "../scenarios", "/opt/scenarios"
+        node.vm.synced_folder "../grader",    "/opt/grader"
+      end
+
+      if m[:os] == :windows
+        node.vm.communicator   = "winrm"
+        node.vm.boot_timeout   = 900
+        node.winrm.transport   = :plaintext
+        node.winrm.basic_auth_only = true
+      end
+
+      m[:provision].each do |script|
+        args = [LAB_NET, DOMAIN]
+        node.vm.provision "shell", path: script, args: args, privileged: true
+        # Domain controller promotion needs a reboot before populating.
+        node.vm.provision "reload" if script.end_with?("dc01-forest.ps1", "ws01-join.ps1")
+      end
+
+      # Ship logs to the SIEM from every target.
+      unless %w[siem01 kali].include?(name)
+        agent = m[:os] == :windows ? "provision/wazuh-agent.ps1" : "provision/wazuh-agent.sh"
+        node.vm.provision "shell", path: agent, args: [LAB_NET, name], privileged: true
+      end
+    end
+  end
+end

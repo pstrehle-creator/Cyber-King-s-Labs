@@ -1,0 +1,9 @@
+finding_id,hostname,ip,network_zone,asset_criticality,title,cve,cvss_base,cvss_vector,exploit_available,remediation
+VULN-01,web01,10.10.10.30,DMZ / internet-facing,Critical (customer portal),Apache Struts 2 OGNL injection (remote code execution),CVE-2017-5638,9.8,CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H,"Yes - public exploit, used in the wild",Vendor patch available
+VULN-02,dc01,10.10.10.20,Internal server VLAN,Critical (domain controller),SMBv1 enabled - MS17-010 remote code execution,CVE-2017-0144,8.1,CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H,Yes - public exploit,Patch + disable SMBv1
+VULN-03,ws01,10.10.10.21,Internal user VLAN,Medium,TLS 1.0 protocol supported,N/A,5.3,CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N,No,Disable TLS 1.0 via GPO
+VULN-04,web01,10.10.10.30,DMZ / internet-facing,Critical (customer portal),Missing X-Frame-Options header (clickjacking),N/A,4.3,CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N,No,Add response header
+VULN-05,hr-printer,10.10.30.15,Isolated printer VLAN (ACL: print server only),Low,Printer firmware buffer overflow,CVE-2022-24673,9.8,CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H,No known exploit,Firmware update
+VULN-06,dc01,10.10.10.20,Internal server VLAN,Critical (domain controller),Microsoft IIS 6.0 WebDAV ScStoragePathFromUrl buffer overflow,CVE-2017-7269,10.0,CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H,Yes - public exploit,Upgrade IIS
+VULN-07,siem01,10.10.10.40,Management VLAN,High,Self-signed TLS certificate on dashboard,N/A,6.5,CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N,No,Issue cert from internal CA
+VULN-08,kiosk01,10.10.10.77,Internal user VLAN,Medium (lobby kiosk),Windows 7 end-of-life - no security updates,N/A,10.0,CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H,Yes,Upgrade OS (vendor app only certified on Win7)

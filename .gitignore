@@ -1,0 +1,8 @@
+# Answer keys stay private — the public repo only has hashed answers
+instructor/
+# Vagrant state and generated secrets
+.vagrant/
+lab/.vagrant/
+lab/wazuh-creds.txt
+*.log.bak
+__pycache__/
