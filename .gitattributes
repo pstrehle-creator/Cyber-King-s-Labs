@@ -1,0 +1,10 @@
+# Linux guests need LF line endings even when the repo is cloned on Windows.
+*.sh      text eol=lf
+*.py      text eol=lf
+*.yaml    text eol=lf
+Vagrantfile text eol=lf
+*.log     text eol=lf
+*.csv     text eol=lf
+*.txt     text eol=lf
+# Windows scripts
+*.ps1     text eol=crlf

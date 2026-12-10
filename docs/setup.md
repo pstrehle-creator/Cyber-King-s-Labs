@@ -17,6 +17,15 @@
 > sudo mkdir -p /etc/vbox && echo "* 10.10.10.0/24" | sudo tee -a /etc/vbox/networks.conf
 > ```
 
+## Windows 11 host: one-time setup
+From an **elevated** PowerShell in the repo's `lab\` folder (replace `D` with your big drive):
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\setup-windows.ps1 -LabDrive D -DisableHyperV
+```
+This checks your hardware, installs VirtualBox/Vagrant/Git/Python with winget, puts box downloads
+and VM disks on that drive, installs `vagrant-reload`, and (with `-DisableHyperV`) turns off the
+Windows hypervisor so VirtualBox runs at full speed. Reboot afterwards.
+
 ## Profiles
 | Profile | VMs | RAM | Use for |
 |---|---|---|---|
